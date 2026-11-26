@@ -51,6 +51,15 @@ function criarServico() {
     return resposta.json();
   }
   return {
+    async quemSou() {
+      const resposta = await fetch(base + "/api/status", {
+        headers: { Authorization: `Bearer ${chave}` },
+        redirect: "error",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!resposta.ok) throw new Error(`serviço respondeu HTTP ${resposta.status}`);
+      return resposta.json();
+    },
     async pegarPedidos() {
       return (await postar("/api/pedidos/pegar", {})).pedidos ?? [];
     },
@@ -125,7 +134,9 @@ mcp.setRequestHandler(CallToolRequestSchema, async (pedido) => {
     return { content: [{ type: "text", text: "Ferramenta ou texto inválido." }], isError: true };
   }
   try {
-    const envio = contato ? await servico.responderContato(para, texto) : await servico.enviar(para, texto);
+    // "dono" é como o Claude chama o dono; no serviço ele tem o próprio nome.
+    const destino = para === "dono" ? await canal.dono() : para;
+    const envio = contato ? await servico.responderContato(para, texto) : await servico.enviar(destino, texto);
     return { content: [{ type: "text", text: `Enviado (${envio.estado}).` }] };
   } catch (erro) {
     return { content: [{ type: "text", text: `Não consegui enviar: ${erro.message}` }], isError: true };

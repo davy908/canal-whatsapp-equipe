@@ -1,12 +1,13 @@
-# Serviço da VPS. O wrapper do Claude (mcp_whatsapp.py) declara as dependências dele dentro do arquivo.
+# Kit do cliente: o MCP (mcp_whatsapp.py) declara as dependências dele dentro do arquivo, travadas em
+# mcp_whatsapp.py.lock. Este arquivo serve só para rodar os testes. O serviço mora em davy908/canal-whatsapp.
 [project]
-name = "canal-whatsapp"
-version = "0.1.0"
+name = "canal-whatsapp-cliente"
+version = "0.2.0"
 requires-python = ">=3.12"
-dependencies = ["starlette>=0.48", "uvicorn>=0.34", "httpx==0.28.1"]  # versões exatas em uv.lock e requirements.txt
+dependencies = ["httpx==0.28.1", "mcp==2.3.0"]
 
 [dependency-groups]
-dev = ["pytest", "mcp==2.3.0"]
+dev = ["pytest"]
 
 [tool.uv]
 package = false

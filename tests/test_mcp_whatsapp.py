@@ -260,3 +260,85 @@ def test_json_que_nao_e_objeto_nao_quebra():
         return httpx.Response(200, text=json.dumps([1]))
 
     assert "não entendi" in textos(chamar(cliente_com(resposta), "whatsapp_status"))
+
+
+# --- um serviço para a equipe: "dono" é traduzido para o nome da pessoa da chave ---
+
+def servico_de(pessoa, registro, extra=None):
+    def resposta(pedido):
+        registro.append((pedido.method, pedido.url.path, pedido.content))
+        if pedido.url.path == "/api/status":
+            corpo = {"estado": "conectado"}
+            if pessoa is not None:
+                corpo["pessoa"] = pessoa
+            return httpx.Response(200, json=corpo)
+        if pedido.url.path == "/api/enviar":
+            corpo = json.loads(pedido.content)
+            return httpx.Response(200, json={"id": 1, "para": corpo["para"], "texto": corpo["texto"], "estado": "pendente", "enviar_em": "2030-01-01T12:00:00+00:00"})
+        return httpx.Response(200, json=extra or {})
+    return cliente_com(resposta)
+
+
+def test_enviar_para_o_dono_vai_com_o_nome_da_pessoa():
+    registro = []
+    saida = textos(chamar(servico_de("maria", registro), "whatsapp_enviar", {"para": "dono", "texto": "oi"}))
+    enviados = [json.loads(c) for m, caminho, c in registro if caminho == "/api/enviar"]
+    assert enviados == [{"para": "maria", "texto": "oi", "enviar_em": None}]
+    assert "para o dono" in saida
+
+
+def test_enviar_para_contato_nao_pergunta_quem_e_o_dono():
+    registro = []
+    chamar(servico_de("maria", registro), "whatsapp_enviar", {"para": "pedro", "texto": "oi"})
+    assert [caminho for _, caminho, _ in registro] == ["/api/enviar"]
+
+
+def test_servico_antigo_sem_pessoa_continua_funcionando():
+    registro = []
+    chamar(servico_de(None, registro), "whatsapp_enviar", {"para": "dono", "texto": "oi"})
+    assert [json.loads(c)["para"] for _, caminho, c in registro if caminho == "/api/enviar"] == ["davy"]
+
+
+@pytest.mark.parametrize("invalida", ["Maria", "1x", "maria pedro", "", 5])
+def test_nome_estranho_no_status_nao_vira_destino(invalida):
+    registro = []
+    saida = textos(chamar(servico_de(invalida, registro), "whatsapp_enviar", {"para": "dono", "texto": "oi"}))
+    assert "não disse de quem é esta chave" in saida
+    assert [caminho for _, caminho, _ in registro if caminho == "/api/enviar"] == []
+
+
+def test_mensagens_do_dono_aparecem_como_dono():
+    registro = []
+    mensagens = {"mensagens": [{"id": 1, "origem": "maria", "texto": "anotação"}, {"id": 2, "origem": "externo", "texto": "oi"}]}
+    saida = textos(chamar(servico_de("maria", registro, mensagens), "whatsapp_listar_mensagens"))
+    assert '"origem": "dono"' in saida and '"origem": "maria"' not in saida and '"origem": "externo"' in saida
+
+
+def test_envios_do_dono_aparecem_como_para_o_dono():
+    registro = []
+    agendadas = {"agendadas": [{"id": 5, "para": "maria", "texto": "x", "estado": "pendente", "enviar_em": "2030-01-01T12:00:00+00:00"}]}
+    saida = textos(chamar(servico_de("maria", registro, agendadas), "whatsapp_envios"))
+    assert "#5 para o dono" in saida
+
+
+def test_pedido_do_dono_e_de_contato_com_o_nome_da_pessoa():
+    registro = []
+    pedidos = {"pedidos": [
+        {"id": 1, "recebida_em": "2030-01-02T12:00:00+00:00", "texto": "Claude, resume", "de": "maria"},
+        {"id": 2, "recebida_em": "2030-01-02T12:00:00+00:00", "texto": "deu certo", "de": "pedro", "comando": False},
+    ]}
+    saida = textos(chamar(servico_de("maria", registro, pedidos), "whatsapp_pedidos_novos"))
+    assert 'de dono: "Claude, resume"' in saida and 'de pedro (mensagem): "deu certo"' in saida
+
+
+def test_status_diz_de_quem_e_o_canal():
+    assert "Canal de: maria." in formatar_status({"estado": "conectado", "pessoa": "maria"})
+
+
+def test_quem_sou_pergunta_uma_vez_so():
+    registro = []
+    cliente = servico_de("maria", registro)
+    servidor = criar_servidor(cliente)
+    for _ in range(3):
+        asyncio.run(servidor.call_tool("whatsapp_enviar", {"para": "dono", "texto": "oi"}))
+    assert [caminho for _, caminho, _ in registro].count("/api/status") == 1

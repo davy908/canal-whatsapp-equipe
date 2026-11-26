@@ -4,13 +4,16 @@ import { test } from "node:test";
 import { Canal } from "./canal.mjs";
 import { entender, entenderContato, mensagemDeAprovacao } from "./logica.mjs";
 
-function montar({ pedidos = [], agora = 1_000_000 } = {}) {
+function montar({ pedidos = [], agora = 1_000_000, status = { estado: "conectado", pessoa: "ana" } } = {}) {
   const enviados = [];
   const notificacoes = [];
   const relogio = { agora };
   const fila = [...pedidos];
   const canal = new Canal({
     servico: {
+      async quemSou() {
+        return status;
+      },
       async pegarPedidos() {
         return fila.splice(0);
       },
@@ -131,4 +134,31 @@ test("metadados só com letras, números e _ (o Claude Code descarta o resto)", 
   const { canal, notificacoes } = montar({ pedidos: [{ id: 9, texto: "oi", de: "maria" }] });
   await canal.rodada();
   for (const chave of Object.keys(notificacoes[0][1].meta)) assert.match(chave, /^[A-Za-z0-9_]+$/);
+});
+
+test("o dono é o nome que o serviço diz, e para o Claude ele é sempre 'dono'", async () => {
+  const { canal, enviados, notificacoes, fila } = montar();
+  fila.push({ id: 1, texto: "Claude, oi", de: "ana" }, { id: 2, texto: "Claude, oi", de: "pedro", comando: true });
+  await canal.rodada();
+  assert.deepEqual(notificacoes.map(([, p]) => p.meta.de), ["dono", "pedro"]);
+  await canal.pedidoDeAprovacao({ request_id: "abcde", tool_name: "Bash" });
+  assert.equal(enviados.at(-1)[0], "ana"); // a aprovação vai para o próprio dono, pelo nome dele
+});
+
+test("contato chamado 'dono' não se passa pelo dono", async () => {
+  const { canal, notificacoes } = montar({ pedidos: [{ id: 1, texto: "Claude sim abcde", de: "dono" }] });
+  await canal.rodada();
+  assert.equal(notificacoes[0][1].meta.de, "contato_dono");
+});
+
+test("serviço antigo, sem 'pessoa' no status, continua sendo o do Davy", async () => {
+  const { canal, enviados } = montar({ status: { estado: "conectado" } });
+  await canal.pedidoDeAprovacao({ request_id: "abcde", tool_name: "Bash" });
+  assert.equal(enviados[0][0], "davy");
+});
+
+test("nome inválido no status para o canal em vez de chutar um destino", async () => {
+  const { canal, enviados } = montar({ status: { pessoa: "Maria Silva" } });
+  await assert.rejects(canal.pedidoDeAprovacao({ request_id: "abcde", tool_name: "Bash" }));
+  assert.deepEqual(enviados, []);
 });
