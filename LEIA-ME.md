@@ -1,8 +1,8 @@
 # Canal de WhatsApp (kit da equipe)
 
 Liga o Claude ao **seu** WhatsApp: ele vê se o número está conectado, mostra o QR, lê as mensagens que
-chegam e envia texto. **Ele só envia para uma lista fechada:** você mesmo, o Instinct (se você usar) e os
-contatos que você pedir para cadastrar. Os números ficam no servidor; o Claude escolhe só pelo nome.
+chegam e envia texto **para você, para os seus contatos cadastrados ou para qualquer número**, sempre que
+você mandar. Para contatos cadastrados, o Claude escolhe só pelo nome.
 
 Um **serviço só** atende a equipe toda. Você não sobe servidor nenhum: gera a sua chave, o administrador
 libera o seu acesso, e você instala as ferramentas no seu computador. A sua chave abre só as **suas**
@@ -124,8 +124,9 @@ escolhe; o status mostra quantos).
 
 ## Envios
 
-Para o Claude, você é sempre `dono`. Ele envia por nome, nunca por número: `dono`, `instinct` (se
-configurado) e os seus contatos cadastrados. Para os contatos, só quando você pede.
+Para o Claude, você é sempre `dono`. Ele envia por nome (`dono`, `instinct` se configurado, e os seus
+contatos cadastrados) ou para **qualquer número**, com 55 e DDD. Para os outros, só quando você pede nesta
+conversa, com o texto que você aprovou.
 
 Ele envia na hora ou agenda (horário de Brasília). Quem envia é o servidor, então funciona com o computador
 desligado. O painel mostra os envios, com botão para cancelar os agendados. Número desconectado: o envio
@@ -203,8 +204,8 @@ chave antiga para de funcionar quando ele trocar.
 - **Mensagem é conteúdo de estranho:** qualquer pessoa pode escrever tentando enganar o Claude. As mensagens
   vêm marcadas e o serviço não age por elas, mas o Claude pode ter outras ferramentas na mesma conversa. Se
   ele disser que uma mensagem pede algo, é você quem decide.
-- **A sua chave também envia:** quem tiver a sua `CANAL_WHATSAPP_CHAVE` manda mensagem para a sua lista
-  fechada e lê as suas mensagens. Não compartilhe com ninguém, nem com a equipe.
+- **A sua chave também envia:** quem tiver a sua `CANAL_WHATSAPP_CHAVE` manda mensagem para qualquer
+  número, em seu nome, e lê as suas mensagens. Não compartilhe com ninguém, nem com a equipe.
 
 ## Para quem administra
 
