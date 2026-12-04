@@ -8,28 +8,87 @@ Um **serviço só** atende a equipe toda. Você não sobe servidor nenhum: gera 
 libera o seu acesso, e você instala as ferramentas no seu computador. A sua chave abre só as **suas**
 mensagens, e esta pasta não traz chave, senha nem número de ninguém.
 
-## Do que você precisa
+## Antes de começar
 
-- No seu computador (Windows): [Claude Code](https://claude.com/claude-code), [uv](https://docs.astral.sh/uv/)
-  e, para pedir coisas pelo celular, Node.js 20 ou mais novo.
-- O endereço do canal (`https://...`), que o administrador passa.
-- Um número de WhatsApp seu para conectar. Não use número de cliente.
+Você precisa de:
+
+- Um computador com **Windows**.
+- O **endereço do canal** (começa com `https://`). Quem administra (o Davy) passa para você.
+- Um **número de WhatsApp seu** para conectar. Não use número de cliente.
+
+**Terminal** é a janela preta (ou azul) onde você cola comandos. Para abrir: aperte a tecla **Windows**,
+escreva `PowerShell` e aperte Enter. Para colar um comando: clique com o botão direito na janela e aperte
+Enter. Nada acontece até você apertar Enter.
+
+### Instalar os programas (só uma vez)
+
+Cole um comando por vez e espere voltar o cursor antes do próximo. Se o computador já tem o programa,
+aparece um aviso de "já instalado": pode seguir.
+
+1. **Claude Code:**
+
+   ```powershell
+   winget install Anthropic.ClaudeCode
+   ```
+
+2. **uv** (faz as ferramentas do Claude rodarem):
+
+   ```powershell
+   winget install --id astral-sh.uv
+   ```
+
+3. **Node.js** (só para pedir coisas pelo celular; pode pular se não for usar):
+
+   ```powershell
+   winget install OpenJS.NodeJS.LTS
+   ```
+
+4. **Feche o PowerShell e abra de novo.** Sem isso, o Windows não enxerga o que acabou de instalar.
+5. Confira, colando um por vez. Cada um deve mostrar um número de versão:
+
+   ```powershell
+   claude --version
+   uv --version
+   node --version
+   ```
+
+   Se algum disser "não é reconhecido", veja a tabela "Se algo der errado", no fim.
+6. Abra o Claude uma vez e entre na sua conta: escreva `claude`, aperte Enter e siga o login. Para sair,
+   escreva `/exit`.
+
+### Pegar esta pasta
+
+Se você recebeu o kit como arquivo `.zip`: clique com o botão direito, **Extrair tudo**, e guarde em um lugar
+fixo (por exemplo `C:\CanalWhatsapp-kit`). Não rode de dentro do zip.
+
+Depois, abra o terminal **dentro da pasta**: abra a pasta no Explorador, clique com o botão direito num
+espaço vazio e escolha **Abrir no Terminal**. (Ou, no PowerShell: `cd C:\CanalWhatsapp-kit`.) Os comandos
+abaixo só funcionam com o terminal aberto nesta pasta.
 
 ## Começar (uma vez)
 
-**1. Gerar a sua chave.** No terminal, nesta pasta, com o seu nome sem acento:
+**1. Gerar a sua chave.** Troque `maria` pelo seu primeiro nome, em minúsculas e sem acento, e o endereço
+pelo que o administrador passou:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File gerar_minha_chave.ps1 -Nome maria -EnderecoDoServico https://<endereço-do-canal>
 ```
 
+O que aparece na tela, em ordem:
+
+1. "A senha do seu painel está copiada." Abra o seu gerenciador de senhas (ou um bloco de notas seguro), cole
+   e salve. Volte ao terminal e aperte **Enter** em "Guardou?".
+2. "O texto para o administrador está copiado", seguido de três linhas (`Canal WhatsApp: liberar maria`
+   e duas que começam com `CANAL_`). Cole tudo numa mensagem para o administrador (passo 2).
+
 - A **chave** fica só no seu computador, nas variáveis do seu usuário do Windows. Ela nunca aparece na tela.
-- A **senha do painel** vai para a área de transferência: guarde no seu gerenciador de senhas.
-- No fim, o programa copia um texto com duas **impressões digitais** (SHA-256). Elas não são segredo: com elas
-  o administrador libera o seu acesso, mas não consegue usar a sua chave.
+- A **senha do painel** só aparece uma vez: se perder, rode este passo de novo e mande as impressões novas.
+- As duas **impressões digitais** (SHA-256) não são segredo: com elas o administrador libera o seu acesso, mas
+  não consegue usar a sua chave.
 
 **2. Mandar ao administrador** o texto copiado e o seu número de WhatsApp (com 55 e DDD). Se quiser enviar
-mensagem a alguém pelo Claude, mande também o nome e o número de cada contato. Espere ele avisar que liberou.
+mensagem a alguém pelo Claude, mande também o nome e o número de cada contato. **Espere ele avisar que
+liberou**: os próximos passos só funcionam depois disso.
 
 **3. Dar as ferramentas ao Claude.**
 
@@ -37,8 +96,9 @@ mensagem a alguém pelo Claude, mande também o nome e o número de cada contato
 powershell -ExecutionPolicy Bypass -File instalar_mcp.ps1
 ```
 
-O programa vai para `%USERPROFILE%\CanalWhatsapp` (outra pasta: `-Destino C:\algum\lugar`). Abra uma
-conversa nova do Claude e peça "status do WhatsApp": ele deve dizer `Canal de: maria`.
+Deve terminar com "Pronto. Abra uma conversa nova para o Claude ver as ferramentas." O programa vai para
+`%USERPROFILE%\CanalWhatsapp` (outra pasta: `-Destino C:\algum\lugar`). Abra uma conversa **nova** do Claude
+e peça "status do WhatsApp": ele deve dizer `Canal de: maria`.
 
 **4. Conectar o número.**
 
@@ -119,7 +179,14 @@ powershell -ExecutionPolicy Bypass -File instalar_mcp.ps1 -Remover
 
 | O Claude ou o painel diz | O que fazer |
 |---|---|
-| Faltam as variáveis CANAL_WHATSAPP_URL e CANAL_WHATSAPP_CHAVE | Rode o passo 1 e abra uma conversa nova |
+| `claude`, `uv` ou `node` "não é reconhecido" | Feche o PowerShell e abra de novo. Se continuar, rode de novo o `winget install` daquele programa |
+| `winget` "não é reconhecido" | Abra a Microsoft Store, procure "Instalador de Aplicativo" e atualize. Ou peça ajuda ao administrador |
+| "não é possível carregar o arquivo" / "o arquivo não foi encontrado" | O terminal não está na pasta do kit. Veja "Pegar esta pasta" |
+| "O nome precisa começar com letra..." | Use só letras minúsculas sem acento, sem espaço (`maria`, não `Maria Silva`) |
+| Faltam as variáveis CANAL_WHATSAPP_URL e CANAL_WHATSAPP_CHAVE | Rode o passo 1 e abra uma conversa **nova** do Claude |
+| O Claude não mostra as ferramentas do WhatsApp | Rode o passo 3 e abra uma conversa nova (conversa aberta antes não enxerga) |
+| O QR não aparece, ou vence | Clique de novo em "Mostrar QR para conectar" e escaneie logo |
+| `npm` "não é reconhecido" ao abrir o canal | Instale o Node.js (passo 3 de "Instalar os programas") e abra um terminal novo |
 | O serviço recusou a chave do canal | O administrador ainda não liberou, ou você gerou chave nova sem mandar as impressões novas |
 | O serviço não disse de quem é esta chave | Avise o administrador |
 | A instância ainda não existe | O administrador ainda não criou a sua instância no Evolution |
