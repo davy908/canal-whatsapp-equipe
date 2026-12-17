@@ -74,13 +74,13 @@ TEXTOS_DE_ESTADO = {
 }
 
 
-# Sem nenhuma mensagem chegando: 24h, 32h e 40h. O nível 3 é "precisa reconectar".
+# Sem nenhuma mensagem chegando: 8h, 16h e 24h. O nível 3 é "precisa reconectar".
 AVISOS_DE_SILENCIO = {
     1: "AVISO 1 de 3: faz {horas}h sem chegar mensagem. Talvez seja só pouco movimento, talvez a conexão tenha caído.",
     2: "AVISO 2 de 3: faz {horas}h sem chegar mensagem. Quase certeza de que a conexão caiu: peça para a pessoa conferir "
     "o celular (WhatsApp > Aparelhos conectados).",
-    3: "AVISO 3 de 3, PRECISA RECONECTAR: faz {horas}h sem chegar mensagem. Peça para a pessoa desconectar este aparelho "
-    "no celular (WhatsApp > Aparelhos conectados) e depois pedir um QR novo (whatsapp_qr) para escanear.",
+    3: "AVISO 3 de 3, PRECISA RECONECTAR: faz {horas}h sem chegar mensagem. Pergunte se a pessoa pode reconectar agora "
+    "(ela precisa estar com o celular na mão). Se confirmar, use whatsapp_reconectar e mostre o QR para ela escanear.",
 }
 
 
@@ -301,6 +301,23 @@ def criar_servidor(cliente: ClienteCanal | None) -> MCPServer:
             return [
                 "QR para o dono escanear: vale menos de um minuto. Se vencer, peça de novo; ou rode de novo o "
                 "convite de instalação neste computador, que abre um QR que se renova sozinho.",
+                _imagem_do_qr(dados["qr"]),
+            ]
+        except CanalIndisponivel as erro:
+            return str(erro)
+
+    @servidor.tool(structured_output=False)
+    def whatsapp_reconectar():
+        """Desconecta o número e gera um QR novo, para reconectar quando o canal ficou muito tempo sem receber mensagem.
+        Use só depois que a pessoa confirmar nesta conversa e disser que está com o celular na mão. Vale uma vez a
+        cada 2 minutos. Mostre o QR só a ela."""
+        try:
+            dados = _cliente().postar("/api/reconectar", {})
+            if not dados.get("qr"):
+                return TEXTOS_DE_ESTADO.get(dados.get("estado"), "Sem QR agora. Tente de novo em alguns segundos.")
+            return [
+                "Desconectei o número. QR novo para a pessoa escanear (WhatsApp > Aparelhos conectados > Conectar um "
+                "aparelho): vale menos de um minuto. O painel do serviço em /painel mostra o mesmo QR e atualiza sozinho.",
                 _imagem_do_qr(dados["qr"]),
             ]
         except CanalIndisponivel as erro:
